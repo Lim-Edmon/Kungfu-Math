@@ -2697,13 +2697,15 @@ export function furthestUnlockedCityId(unlocked: string[]): string {
 
 /** Semua kota jalur konten (sampai CONTENT_PATH_LAST) sudah lolos target. */
 export function isContentPathFullyCleared(
-  highScores: Record<string, number> | undefined
+  highScores: Record<string, number> | undefined,
+  pathMode: AdventurePathMode = 'pendekar'
 ): boolean {
   const lastIdx = ADVENTURE_CITIES.findIndex((c) => c.id === CONTENT_PATH_LAST_CITY_ID);
   const end = lastIdx >= 0 ? lastIdx : ADVENTURE_CITIES.length - 1;
   for (let i = 0; i <= end; i++) {
     const c = ADVENTURE_CITIES[i];
-    if ((highScores?.[c.id] ?? 0) < c.targetScore) return false;
+    if ((highScores?.[c.id] ?? 0) < getEffectiveTargetScore(c, pathMode))
+      return false;
   }
   return true;
 }
@@ -2766,7 +2768,67 @@ export function getCityById(id: string): AdventureCity {
   return ADVENTURE_CITIES.find((c) => c.id === id) ?? ADVENTURE_CITIES[0];
 }
 
+/** sessionStorage — ikut hilang saat tab/PWA ditutup (sama pola cheat lain). */
+const HALF_TARGETS_KEY = 'kungfu-math-half-targets';
 
+export function isHalfTargetsActive(): boolean {
+  try {
+    return sessionStorage.getItem(HALF_TARGETS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setHalfTargetsActive(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(HALF_TARGETS_KEY, '1');
+    else sessionStorage.removeItem(HALF_TARGETS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Jalur target kota — jangan bentrok dengan Tempo `normal`. */
+export type AdventurePathMode = 'anak' | 'pendekar';
+
+/** Skala Anak: naik ~30 vs 50 di data Pendekar (0.6× jarak dari Jakarta 500). */
+const PATH_ANAK_SCALE = 30 / 50;
+/** Kutub Anak: dibulatkan 5000 (lonjakan setelah NY Anak ~3890). */
+export const PATH_ANAK_POLE_TARGET = 5000;
+
+/**
+ * Target dasar per jalur (sebelum cheat HALF).
+ * Pendekar = angka di data kota.
+ * Anak = proporsional dari Jakarta 500; kutub = PATH_ANAK_POLE_TARGET.
+ */
+export function getPathBaseTarget(
+  cityOrId: AdventureCity | string,
+  pathMode: AdventurePathMode = 'pendekar'
+): number {
+  const city =
+    typeof cityOrId === 'string' ? getCityById(cityOrId) : cityOrId;
+  if (!city) return 100;
+  if (pathMode === 'pendekar') return city.targetScore;
+  if (isSecretCityId(city.id)) return PATH_ANAK_POLE_TARGET;
+  const scaled = 500 + (city.targetScore - 500) * PATH_ANAK_SCALE;
+  return Math.max(100, Math.round(scaled / 10) * 10);
+}
+
+/**
+ * Target skor efektif untuk lolos kota.
+ * HALF selalu = setengah target **Pendekar/normal** (bukan setengah jalur Anak).
+ * Tanpa HALF: ikut jalur Anak atau Pendekar.
+ */
+export function getEffectiveTargetScore(
+  cityOrId: AdventureCity | string,
+  pathMode: AdventurePathMode = 'pendekar'
+): number {
+  if (isHalfTargetsActive()) {
+    const normal = getPathBaseTarget(cityOrId, 'pendekar');
+    return Math.max(1, Math.floor(normal / 2));
+  }
+  return getPathBaseTarget(cityOrId, pathMode);
+}
 
 /**
  * Semangat first clear kota (baru pertama kali tembus target).
@@ -2897,13 +2959,16 @@ export function isSecretPathUnlocked(unlocked: string[] | undefined): boolean {
  */
 export function withSecretCitiesIfEligible(
   unlocked: string[],
-  highScores: Record<string, number> | undefined
+  highScores: Record<string, number> | undefined,
+  pathMode: AdventurePathMode = 'pendekar'
 ): string[] {
   const base = unlocked?.length ? [...unlocked] : ['jakarta'];
-  // Jalur Misteri terbuka setelah New York (ujung USA) lolos target.
+  // Jalur Misteri: NY lolos target jalur yang sedang dipakai
   const ny = highScores?.['new-york'] ?? 0;
   const nyCity = ADVENTURE_CITIES.find((c) => c.id === 'new-york');
-  const nyOk = nyCity ? ny >= nyCity.targetScore : false;
+  const nyOk = nyCity
+    ? ny >= getEffectiveTargetScore(nyCity, pathMode)
+    : false;
   if (!nyOk) return base.filter((id) => !isSecretCityId(id));
   const set = new Set(base);
   for (const id of SECRET_CITY_IDS) set.add(id);

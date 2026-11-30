@@ -37,15 +37,16 @@ const STRINGS = {
     settingsLanguage: 'Bahasa',
     langId: 'Indonesia',
     langEn: 'English',
-    settingsProgress: 'Pindah Progress antar HP',
+    settingsProgress: 'Pindah Progress (HP / domain)',
     settingsProgressNote:
-      'Buat kode di HP ini → kirim ke HP lain → tempel kode di Pengaturan HP tujuan. Progress (skor, nama, preferensi) ikut pindah.',
+      'Buat kode di HP ini → kirim (kode atau link) ke HP/domain lain → tempel kode, atau buka link ?km=…. Progress ikut pindah.',
     btnExport: 'Buat Kode Progress',
     btnCopy: 'Salin Kode',
     btnCopied: 'Tersalin ✓',
     btnWhatsApp: 'Kirim WhatsApp',
     settingsImport: 'Masukkan Kode Progress',
-    settingsImportNote: 'Tempel kode dari HP lain agar progress-nya sama di HP ini.',
+    settingsImportNote:
+      'Tempel kode KM1 dari HP lain, atau buka link share (?km=…). Berlaku di domain mana pun.',
     btnImport: 'Masukkan Kode',
     settingsInvite: 'Ajak Orang Coba',
     settingsInviteNote:
@@ -60,15 +61,21 @@ const STRINGS = {
       'Suka mainnya atau punya saran? Boleh dukung pengembang lewat Trakteer atau Ko-fi supaya project terus berkembang. Boleh tulis pesan/saran di sana.',
     btnTrakteer: '☕ Trakteer',
     btnKofi: '🌍 Ko-fi',
-    msgExportReady: 'Kode siap — salin atau kirim WhatsApp ke HP lain',
-    msgCopied: 'Kode disalin! Tempel di Pengaturan HP lain.',
+    msgExportReady:
+      'Kode + link siap. Bisa dipindah ke HP lain atau domain lain (klik link / tempel kode).',
+    msgCopied: 'Kode + link disalin! Buka link di HP/domain mana pun, atau tempel kode di Pengaturan.',
     msgCopyFail: 'Gagal menyalin otomatis. Pilih teks di bawah lalu salin manual.',
     msgNeedCode: 'Tempel kode progress dulu',
     msgImportOk: 'Progress berhasil dimasukkan! Kembali ke Home untuk melihat.',
     msgImportFail:
       'Kode tidak valid atau rusak. Salin utuh dari HP lain (mulai KM1., jangan diedit manual).',
     msgDevUnlockOk: 'Akses uji terbuka: semua kota & lencana. Rekor tidak diubah.',
-    msgDevLockOk: 'Akses uji ditutup. Kota & lencana kembali sesuai progress nyata.',
+    msgDevLockOk:
+      'Semua cheat dimatikan (HALF, unlock, musim). Kota & lencana kembali sesuai progress nyata.',
+    msgHalfTargetOk:
+      'Mode HALF aktif: target = ½ dari angka Pendekar (normal), meski jalur Anak. Ketik NORMAL untuk matikan semua cheat.',
+    msgSeasonCheatOk: 'Mode musim: {season}. Cek hiasan di layar.',
+    msgSeasonCheatAuto: 'Mode musim: otomatis (ikut kalender).',
     msgCheatNeedOnline: 'Kode akses uji hanya bisa dipakai saat online.',
     msgInviteCopied: 'Pesan ajakan disalin — tempel di WA / chat',
     msgShareOk: 'Siap dibagikan!',
@@ -86,8 +93,17 @@ const STRINGS = {
     playLatihanDesc: 'Latihan di dojo — pilih bentuk sesi',
     playPetualangan: 'Petualangan',
     playPetualanganDesc: 'Jelajah kota · bonus waktu',
+    pathModeTitle: 'Target kota',
+    pathModeHint:
+      'Hanya mengatur angka target lolos kota. Tidak mengubah Tempo (waktu) atau soal.',
+    pathModeAnak: 'Anak',
+    pathModeAnakDesc: 'Target lebih ringan · kutub 5000',
+    pathModePendekar: 'Pendekar',
+    pathModePendekarDesc: 'Target penuh · kutub 7500',
+    pathModeAnakConfirm:
+      'Kamu yakin pilih mode Anak?\n\nIni mode untuk anak-anak — target kota lebih ringan. 😊\n\nPilihan tersimpan sampai kamu ganti lagi.',
     tempoTitle: 'Tempo Perjalanan',
-    tempoHint: '',
+    tempoHint: 'Bonus/penalti waktu — bukan angka target kota',
     pickCity: 'Pilih kota',
     modeTitle: 'Gaya Main',
     modeHint: 'Bola diam atau bergerak di arena',
@@ -207,7 +223,8 @@ const STRINGS = {
     tipTap: 'Tap — ketuk angka yang benar; hindari bom.',
     tipAgility: 'Ketangkasan — bola bergerak, tetap fokus.',
     tipAdventure: 'Petualangan — capai target skor kota untuk buka kota berikutnya.',
-    tipExport: 'Pindah progress antar HP lewat kode di Pengaturan.',
+    tipExport:
+      'Pindah progress antar HP/domain lewat kode atau link (?km=) di Pengaturan.',
     tipScore: 'Mau poin lebih gede? Coba tantangan lebih tinggi: level lebih sulit, tempo Berani, bola Pantul, atau mode Lewat. Jaga combo tetap nyambung, dan jawab secepatnya tanpa salah di soal itu.',
     failHintHarder: 'Belum tembus target beberapa kali? Coba tantangan lebih tinggi — level lebih sulit, tempo Berani, bola Pantul, atau mode Lewat — supaya poin per jawaban naik. Jaga combo tetap panjang!',
     tabPerLevel: 'Per level',
@@ -379,7 +396,8 @@ const STRINGS = {
     btnCopied: 'Copied ✓',
     btnWhatsApp: 'Send WhatsApp',
     settingsImport: 'Enter Progress Code',
-    settingsImportNote: 'Paste a code from another device to use the same progress here.',
+    settingsImportNote:
+      'Paste a KM1 code or open a share link (?km=…). Works across any domain or device.',
     btnImport: 'Import Code',
     settingsInvite: 'Invite Others to Try',
     settingsInviteNote:
@@ -394,15 +412,20 @@ const STRINGS = {
       'Enjoying it or have ideas? Support the developer via Trakteer or Ko-fi so the project can keep improving. You can leave a note there.',
     btnTrakteer: '☕ Trakteer',
     btnKofi: '🌍 Ko-fi',
-    msgExportReady: 'Code ready — copy or send via WhatsApp to another phone',
-    msgCopied: 'Code copied! Paste it in Settings on the other phone.',
+    msgExportReady:
+      'Code + link ready. Works on any phone or domain (open the link or paste the code).',
+    msgCopied:
+      'Code + link copied! Open the link on any domain, or paste the code in Settings.',
     msgCopyFail: 'Could not copy automatically. Select the text below and copy manually.',
     msgNeedCode: 'Paste a progress code first',
     msgImportOk: 'Progress imported! Go back Home to see it.',
     msgImportFail:
       'Invalid or corrupted code. Copy the full code from the other phone (starts with KM1., do not edit it).',
     msgDevUnlockOk: 'Test access open: all cities & badges. Records unchanged.',
-    msgDevLockOk: 'Test access closed. Cities & badges restored to real progress.',
+    msgDevLockOk:
+      'All cheats off (HALF, unlock, season). Cities & badges restored to real progress.',
+    msgHalfTargetOk:
+      'HALF mode on: targets = half of Warrior (normal) numbers, even on Kids path. Type NORMAL to clear all cheats.',
     msgSeasonCheatOk: 'Season mode: {season}. Check header & ornaments.',
     msgSeasonCheatAuto: 'Season mode: automatic (follows the calendar).',
     msgCheatNeedOnline: 'Test access codes only work while online.',
@@ -422,8 +445,17 @@ const STRINGS = {
     playLatihanDesc: 'Dojo practice — pick a session style',
     playPetualangan: 'Adventure',
     playPetualanganDesc: 'Explore cities · time bonuses',
+    pathModeTitle: 'City target',
+    pathModeHint:
+      'Only changes the score needed to clear each city. Does not change Tempo (time) or questions.',
+    pathModeAnak: 'Kids',
+    pathModeAnakDesc: 'Gentler targets · poles 5000',
+    pathModePendekar: 'Warrior',
+    pathModePendekarDesc: 'Full targets · poles 7500',
+    pathModeAnakConfirm:
+      'Switch to Kids mode?\n\nThis path is meant for children — city targets are lower. 😊\n\nYour choice is saved until you change it.',
     tempoTitle: 'Travel Tempo',
-    tempoHint: '',
+    tempoHint: 'Time bonus/penalty — not city target numbers',
     pickCity: 'Choose a city',
     modeTitle: 'Play Style',
     modeHint: 'Still balls or moving balls',
@@ -543,7 +575,8 @@ const STRINGS = {
     tipTap: 'Tap — tap the correct numbers; avoid bombs.',
     tipAgility: 'Moving — balls move around; stay focused.',
     tipAdventure: 'Adventure — reach each city score target to unlock the next.',
-    tipExport: 'Move progress between phones with a code in Settings.',
+    tipExport:
+      'Move progress between phones or domains with a code or link (?km=) in Settings.',
     tipScore: 'Want more points? Try a tougher setup: harder level, Bold tempo, Bounce balls, or Pass mode. Keep your combo going, and answer correctly as fast as you can.',
     failHintHarder: 'Stuck under the target a few times? Try a harder challenge — tougher level, Bold tempo, Bounce, or Pass mode — so each answer scores more. Keep that combo going!',
     tabPerLevel: 'By level',

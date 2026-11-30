@@ -14,8 +14,13 @@ import {
   ADVENTURE_CITIES,
   isSecretCityId,
   withSecretCitiesIfEligible,
+  getEffectiveTargetScore,
+  setHalfTargetsActive,
+  isHalfTargetsActive,
+  type AdventurePathMode,
 } from './adventure';
-import { applySeasonCheatText, parseSeasonForceText } from './season';
+import { applySeasonCheatText, parseSeasonForceText, setSeasonForce } from './season';
+
 import { BADGE_DEFS } from './badges';
 import { getIsOnline } from './offline';
 
@@ -98,6 +103,9 @@ function parseScoreRecord(v: unknown): ScoreRecord | null {
   if (typeof o.tempoId === 'string' && o.tempoId.length < 24) {
     rec.tempoId = o.tempoId;
   }
+  if (o.pathMode === 'anak' || o.pathMode === 'pendekar') {
+    rec.pathMode = o.pathMode;
+  }
   return rec;
 }
 
@@ -110,6 +118,10 @@ export function normalizeProgress(raw: unknown): PlayerProgress {
     sprintBestMeta: {},
     adventureHighScores: {},
     adventureScoreRecords: {},
+    adventureHighScoresAnak: {},
+    adventureScoreRecordsAnak: {},
+    adventurePathMode: 'pendekar',
+    adventurePathAnakAcked: false,
   };
   if (!raw || typeof raw !== 'object') return base;
 
@@ -230,6 +242,51 @@ export function normalizeProgress(raw: unknown): PlayerProgress {
     next.secretDiscoverShown = (p as { secretDiscoverShown: boolean }).secretDiscoverShown;
   }
 
+  // Jalur Anak/Pendekar — rekor lama = Pendekar; default pendekar
+  {
+    const pm = (p as { adventurePathMode?: string }).adventurePathMode;
+    next.adventurePathMode =
+      pm === 'anak' || pm === 'pendekar' ? pm : 'pendekar';
+    if (typeof (p as { adventurePathAnakAcked?: unknown }).adventurePathAnakAcked === 'boolean') {
+      next.adventurePathAnakAcked = !!(p as { adventurePathAnakAcked: boolean })
+        .adventurePathAnakAcked;
+    }
+  }
+  if (
+    (p as { adventureHighScoresAnak?: unknown }).adventureHighScoresAnak &&
+    typeof (p as { adventureHighScoresAnak: unknown }).adventureHighScoresAnak ===
+      'object'
+  ) {
+    const ahs: Record<string, number> = {};
+    for (const [k, v] of Object.entries(
+      (p as { adventureHighScoresAnak: Record<string, unknown> })
+        .adventureHighScoresAnak
+    )) {
+      const n = finiteNonNeg(v, MAX_SCORE);
+      if (n !== null) ahs[k] = n;
+    }
+    next.adventureHighScoresAnak = ahs;
+  } else {
+    next.adventureHighScoresAnak = next.adventureHighScoresAnak || {};
+  }
+  if (
+    (p as { adventureScoreRecordsAnak?: unknown }).adventureScoreRecordsAnak &&
+    typeof (p as { adventureScoreRecordsAnak: unknown })
+      .adventureScoreRecordsAnak === 'object'
+  ) {
+    const asr: Record<string, ScoreRecord> = {};
+    for (const [k, v] of Object.entries(
+      (p as { adventureScoreRecordsAnak: Record<string, unknown> })
+        .adventureScoreRecordsAnak
+    )) {
+      const rec = parseScoreRecord(v);
+      if (rec) asr[k] = rec;
+    }
+    next.adventureScoreRecordsAnak = asr;
+  } else {
+    next.adventureScoreRecordsAnak = next.adventureScoreRecordsAnak || {};
+  }
+
   // Sinkron dengan ADVENTURE_CITIES — jangan hardcode (supaya kota baru tidak terhapus saat load/import)
   const VALID_CITIES = new Set(ADVENTURE_CITIES.map((c) => c.id));
 
@@ -284,17 +341,25 @@ export function normalizeProgress(raw: unknown): PlayerProgress {
   }
 
   /**
-   * Jalur kota diubah (Asia → Afrika → Eropa). Progress lama bisa loncat gap.
-   * Bangun ulang unlocked berurutan dari Jakarta: kota ikut jika dulu terbuka
-   * ATAU sudah lolos target; berhenti di gap pertama (bukan secret).
+   * Jalur kota diubah. Progress lama bisa loncat gap.
+   * Unlocked: skor gabungan tembus target Anak ATAU Pendekar, atau sudah terbuka.
    */
   {
     const oldSet = new Set(next.adventureUnlocked || ['jakarta']);
-    const hs = next.adventureHighScores || {};
+    // Gabungkan sisa map Anak lama ke rekor utama (sekali migrasi)
+    const hs = { ...(next.adventureHighScores || {}) };
+    const hsA = next.adventureHighScoresAnak || {};
+    for (const [k, v] of Object.entries(hsA)) {
+      if (typeof v === 'number' && v > (hs[k] ?? 0)) hs[k] = v;
+    }
+    next.adventureHighScores = hs;
     const contiguous: string[] = [];
     for (const c of ADVENTURE_CITIES) {
       if (isSecretCityId(c.id)) continue;
-      const cleared = (hs[c.id] ?? 0) >= c.targetScore;
+      const sc = hs[c.id] ?? 0;
+      const cleared =
+        sc >= getEffectiveTargetScore(c, 'pendekar') ||
+        sc >= getEffectiveTargetScore(c, 'anak');
       const wasOpen = oldSet.has(c.id);
       if (c.id === 'jakarta' || cleared || wasOpen) {
         contiguous.push(c.id);
@@ -303,8 +368,9 @@ export function normalizeProgress(raw: unknown): PlayerProgress {
       break;
     }
     if (!contiguous.includes('jakarta')) contiguous.unshift('jakarta');
-    next.adventureUnlocked = withSecretCitiesIfEligible(contiguous, hs);
-    // Fokus kota: clamp ke kota terjauh yang masih di unlocked
+    let unlocked = withSecretCitiesIfEligible(contiguous, hs, 'pendekar');
+    unlocked = withSecretCitiesIfEligible(unlocked, hs, 'anak');
+    next.adventureUnlocked = unlocked;
     if (!next.adventureUnlocked.includes(next.adventureCityId)) {
       const nonSecret = next.adventureUnlocked.filter((id) => !isSecretCityId(id));
       next.adventureCityId = nonSecret[nonSecret.length - 1] || 'jakarta';
@@ -483,6 +549,54 @@ export function exportProgress(): string {
 }
 
 /**
+ * Link progres yang bisa dibuka di domain mana pun.
+ * Format: https://…/?km=KM1.…
+ * Penerima: auto-import sekali, lalu query dibersihkan.
+ */
+export function buildProgressShareUrl(code?: string): string {
+  const payload = (code || exportProgress()).trim();
+  let origin = 'https://kungfu-math.vercel.app';
+  try {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      origin = window.location.origin;
+    }
+  } catch {
+    /* ignore */
+  }
+  const path =
+    typeof window !== 'undefined' && window.location?.pathname
+      ? window.location.pathname
+      : '/';
+  const base = (origin + path).replace(/\/?$/, '/');
+  return `${base}?km=${encodeURIComponent(payload)}`;
+}
+
+/**
+ * Baca ?km= / ?progress= / ?import= dari URL → import progres → hapus query.
+ * Return true jika import berhasil.
+ */
+export function tryImportProgressFromUrl(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    const q = new URLSearchParams(window.location.search);
+    const raw = q.get('km') || q.get('progress') || q.get('import');
+    if (!raw || !raw.trim()) return false;
+    const ok = importProgress(raw.trim());
+    // Bersihkan query agar refresh tidak import ulang
+    q.delete('km');
+    q.delete('progress');
+    q.delete('import');
+    const rest = q.toString();
+    const path = window.location.pathname || '/';
+    const next = rest ? `${path}?${rest}` : path;
+    window.history.replaceState({}, '', next + window.location.hash);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Cheat / dev unlock (bukan progress transfer).
  * Ketik di "Masukkan Kode Progress".
  *
@@ -522,7 +636,12 @@ const DEV_LOCK_KEYS = new Set([
   'kuncisemua',
   'lock',
   'resetakses',
+  'seasonoff',
+  'seasonnormal',
 ]);
+
+/** Target kota ×½ (bantu anak lolos) — session saja */
+const HALF_TARGET_KEYS = new Set(['half', 'setengah', 'targethalf', 'halftarget']);
 
 const DEV_SNAP_KEY = 'kungfu-math-dev-snap';
 
@@ -558,22 +677,38 @@ function writeDevSnap(snap: DevSnap | null): void {
 /** Hitung kota terbuka dari skor/lolos nyata (tanpa cheat). */
 function computeUnlockedFromScores(prog: PlayerProgress): string[] {
   const unlocked: string[] = ['jakarta'];
+  const hs = prog.adventureHighScores || {};
   for (let i = 0; i < ADVENTURE_CITIES.length - 1; i++) {
     const c = ADVENTURE_CITIES[i];
     const next = ADVENTURE_CITIES[i + 1];
-    // Jangan buka kota rahasia lewat rantai linear biasa
     if (isSecretCityId(c.id) || isSecretCityId(next.id)) break;
-    const hs = prog.adventureHighScores?.[c.id] ?? 0;
-    if (hs >= c.targetScore) {
+    // Lolos jika tembus target Anak ATAU Pendekar (rekor digabung)
+    const cleared =
+      (hs[c.id] ?? 0) >= getEffectiveTargetScore(c, 'pendekar') ||
+      (hs[c.id] ?? 0) >= getEffectiveTargetScore(c, 'anak');
+    if (cleared) {
       unlocked.push(next.id);
     } else {
       break;
     }
   }
-  return withSecretCitiesIfEligible(
-    Array.from(new Set(unlocked)),
-    prog.adventureHighScores
-  );
+  let out = withSecretCitiesIfEligible(Array.from(new Set(unlocked)), hs, 'pendekar');
+  out = withSecretCitiesIfEligible(out, hs, 'anak');
+  return out;
+}
+
+/** Skor rekor petualangan (satu map gabungan Anak+Pendekar) */
+export function getPathHighScores(
+  prog: PlayerProgress,
+  _mode?: AdventurePathMode
+): Record<string, number> {
+  return prog.adventureHighScores || {};
+}
+
+export function getActivePathMode(prog?: PlayerProgress): AdventurePathMode {
+  return (prog || loadProgress()).adventurePathMode === 'anak'
+    ? 'anak'
+    : 'pendekar';
 }
 
 export function isSeasonCheatCode(encoded: string): boolean {
@@ -586,6 +721,25 @@ export function isDevUnlockCode(encoded: string): boolean {
 
 export function isDevLockCode(encoded: string): boolean {
   return DEV_LOCK_KEYS.has(normalizeCheatKey(encoded || ''));
+}
+
+export function isHalfTargetCode(encoded: string): boolean {
+  return HALF_TARGET_KEYS.has(normalizeCheatKey(encoded || ''));
+}
+
+/** True jika ada cheat sesi aktif (half / unlock snap / playdebug / season force). */
+export function clearAllSessionCheats(): void {
+  setHalfTargetsActive(false);
+  try {
+    sessionStorage.removeItem('kungfu-math-playdebug');
+  } catch {
+    /* ignore */
+  }
+  try {
+    setSeasonForce(null);
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Buka akses uji: semua kota + semua lencana. Simpan snapshot dulu. */
@@ -624,11 +778,9 @@ export function isDevUnlockActive(): boolean {
 }
 
 export function applyDevLockAccess(): void {
-  try {
-    sessionStorage.removeItem('kungfu-math-playdebug');
-  } catch {
-    /* ignore */
-  }
+  // NORMAL = matikan SEMUA cheat sesi (half, playdebug, season force) + cabut unlock
+  clearAllSessionCheats();
+  setSeasonForce(null);
   const prog = loadProgress();
   const snap = readDevSnap();
   let unlocked: string[];
@@ -673,6 +825,14 @@ export function importProgress(encoded: string): boolean {
 
   // Cheat dulu (teks pendek), baru payload KM1 dari pesan panjang
   const key = normalizeCheatKey(trimmed);
+
+  // HALF: target semua kota ×½ (session; ikut hilang saat tutup app)
+  if (HALF_TARGET_KEYS.has(key)) {
+    if (!getIsOnline()) return false;
+    setHalfTargetsActive(true);
+    return true;
+  }
+
   if (DEV_UNLOCK_KEYS.has(key) || DEV_LOCK_KEYS.has(key)) {
     // Cheat hanya saat online — penghalang kasual (bukan kriptografi).
     // Tanpa backend, string tetap bisa ditemukan di bundle; ini hanya menolak offline.
@@ -768,7 +928,10 @@ export function recordGameResult(
   return { highScore, isNewRecord };
 }
 
-/** Update rekor petualangan per kota + detail (hanya jika skor lebih tinggi) */
+/**
+ * Rekor petualangan: SATU angka tertinggi per kota (Anak + Pendekar digabung).
+ * Jika rekor baru, pathMode di detail = jalur saat skor itu tercapai.
+ */
 export function recordAdventureScore(
   cityId: string,
   score: number,
@@ -776,6 +939,8 @@ export function recordAdventureScore(
 ): { highScore: number; isNewRecord: boolean } {
   const safeScore = finiteNonNeg(score, MAX_SCORE) ?? 0;
   const progress = loadProgress();
+  const pathMode: AdventurePathMode =
+    progress.adventurePathMode === 'anak' ? 'anak' : 'pendekar';
   const prev = progress.adventureHighScores?.[cityId] ?? 0;
   const isNewRecord = safeScore > prev;
   const highScore = Math.max(prev, safeScore);
@@ -795,6 +960,7 @@ export function recordAdventureScore(
       inputMode: meta?.inputMode ?? progress.preferredMode ?? 'slice',
       arena: meta?.arena ?? progress.preferredArena ?? 'static',
       tempoId: meta?.tempoId,
+      pathMode,
     };
     patch.adventureScoreRecords = {
       ...(progress.adventureScoreRecords || {}),

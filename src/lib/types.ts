@@ -13,6 +13,13 @@ export type SprintLength = 5 | 10 | 20;
 
 export type DisplayMode = 'siang' | 'malam' | 'nyaman';
 
+/**
+ * Jalur petualangan (target skor kota) — BEDAKAN dari Tempo (Santai/Ringan/Normal/Berani).
+ * pendekar = target data penuh (default, rekor lama)
+ * anak = target lebih ringan (+30/kota setara)
+ */
+export type AdventurePathMode = 'anak' | 'pendekar';
+
 export type CharacterId =
   | 'hong-yi'
   | 'ming-zhe'
@@ -59,8 +66,10 @@ export interface ScoreRecord {
   sprintLength?: SprintLength;
   /** Level soal (latihan) */
   levelId?: string;
-  /** Tempo petualangan (santai/ringan/normal/berani) */
+  /** Tempo petualangan (santai/ringan/normal/berani) — bukan jalur Anak/Pendekar */
   tempoId?: string;
+  /** Jalur target kota saat rekor tercipta */
+  pathMode?: AdventurePathMode;
 }
 
 export interface PlayerProgress {
@@ -87,10 +96,21 @@ export interface PlayerProgress {
   adventureCityId: string;
   /** Kota yang sudah terbuka */
   adventureUnlocked: string[];
-  /** Skor terbaik per kota (angka) */
+  /** Skor terbaik per kota — jalur Pendekar (default; rekor lama ikut ke sini) */
   adventureHighScores: Record<string, number>;
-  /** Detail rekor petualangan per kota */
+  /** Detail rekor petualangan per kota — jalur Pendekar */
   adventureScoreRecords: Record<string, ScoreRecord>;
+  /** Skor terbaik per kota — jalur Anak */
+  adventureHighScoresAnak: Record<string, number>;
+  /** Detail rekor petualangan per kota — jalur Anak */
+  adventureScoreRecordsAnak: Record<string, ScoreRecord>;
+  /**
+   * Jalur target: anak | pendekar
+   * Bukan Tempo (preferredAdventureDiff = santai/ringan/normal/berani).
+   */
+  adventurePathMode: AdventurePathMode;
+  /** true = sudah konfirmasi sekali “mode untuk anak” */
+  adventurePathAnakAcked: boolean;
   /** Sudah melihat tutorial first-play */
   tutorialSeen: boolean;
   /**
@@ -155,6 +175,10 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   adventureUnlocked: ['jakarta'],
   adventureHighScores: {},
   adventureScoreRecords: {},
+  adventureHighScoresAnak: {},
+  adventureScoreRecordsAnak: {},
+  adventurePathMode: 'pendekar',
+  adventurePathAnakAcked: false,
   tutorialSeen: false,
   onboardingPhase: 'intro',
   onboardingRedoOfferSeen: false,
