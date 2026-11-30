@@ -997,7 +997,6 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
                 {/* Target kota: Anak vs Pendekar — hanya ngaruh angka target, bukan Tempo */}
                 <div className="wizard-field">
                   <h3 className="subsection-title">{t('pathModeTitle')}</h3>
-                  <p className="path-mode-hint">{t('pathModeHint')}</p>
                   <div className="mode-buttons mode-buttons-2">
                     <button
                       type="button"
