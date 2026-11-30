@@ -57,6 +57,9 @@ import {
   updateProgress,
   applyDevLockAccess,
   isDevUnlockActive,
+  tryImportProgressFromUrl,
+  getActivePathMode,
+  getPathHighScores,
 } from './lib/storage';
 import {
   getOnboardingPhase,
@@ -68,6 +71,7 @@ import { evaluateStoryFirsts } from './lib/storyFirsts';
 import {
   ADVENTURE_CITIES,
   getCityById,
+  getEffectiveTargetScore,
   getCountryNameId,
   getCountryNameEn,
   getNextCityId,
@@ -356,12 +360,22 @@ function App() {
     };
   }, [screen]);
 
+  // Import progres dari ?km= / ?progress= (lintas domain / share link)
+  useEffect(() => {
+    try {
+      tryImportProgressFromUrl();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   // Semua cheat hilang saat user tutup tab / keluar PWA
   useEffect(() => {
     const clearCheats = () => {
       try {
         setSeasonForce(null);
         sessionStorage.removeItem('kungfu-math-playdebug');
+        sessionStorage.removeItem('kungfu-math-half-targets');
         clearMapSession();
         void clearConquerorCache();
         if (isDevUnlockActive()) applyDevLockAccess();
@@ -742,18 +756,20 @@ function App() {
       recordAdventureScore(cityId, score, meta);
       let unlocked = [...(prog.adventureUnlocked || ['jakarta'])];
       if (!unlocked.includes('jakarta')) unlocked = ['jakarta', ...unlocked];
-      // Setelah skor tersimpan: buka Jalur Misteri jika New York sudah lolos
+      // Setelah skor tersimpan: buka Jalur Misteri jika New York sudah lolos (jalur aktif)
       {
-        const hsNow = loadProgress().adventureHighScores || {};
+        const progNow0 = loadProgress();
+        const pathM = getActivePathMode(progNow0);
+        const hsNow = getPathHighScores(progNow0, pathM);
         const beforeSecret = unlocked.includes('north-pole');
-        unlocked = withSecretCitiesIfEligible(unlocked, hsNow);
+        unlocked = withSecretCitiesIfEligible(unlocked, hsNow, pathM);
         const afterSecret = unlocked.includes('north-pole');
         const progNow = loadProgress();
         if (!beforeSecret && afterSecret && !progNow.secretDiscoverShown) {
           setSecretDiscoverOpen(true);
         }
       }
-      if (score >= city.targetScore) {
+      if (score >= getEffectiveTargetScore(city, getActivePathMode(prog))) {
         passed = true;
         let playDbg = false;
         try {
@@ -1188,7 +1204,10 @@ function App() {
             }
             targetScore={
               playKind === 'petualangan'
-                ? getCityById(lastCityId || 'jakarta').targetScore
+                ? getEffectiveTargetScore(
+                    lastCityId || 'jakarta',
+                    getActivePathMode()
+                  )
                 : undefined
             }
             onExit={handleExitGame}
