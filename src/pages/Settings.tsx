@@ -9,6 +9,8 @@ import {
   isDevUnlockCode,
   isDevLockCode,
   isSeasonCheatCode,
+  isHalfTargetCode,
+  buildProgressShareUrl,
   clearAllGameData,
 } from '../lib/storage';
 import { applySeasonCheatText } from '../lib/season';
@@ -106,7 +108,10 @@ export default function Settings({
   const handleCopy = async () => {
     if (!exportCode) return;
     try {
-      await navigator.clipboard.writeText(exportCode);
+      // Salin link + kode: bisa dibuka di domain mana pun
+      const link = buildProgressShareUrl(exportCode);
+      const blob = `${exportCode}\n\n${link}`;
+      await navigator.clipboard.writeText(blob);
       setCopied(true);
       setMessage(t('msgCopied'));
       setTimeout(() => setCopied(false), 2000);
@@ -120,11 +125,12 @@ export default function Settings({
       handleExport();
       return;
     }
+    const link = buildProgressShareUrl(exportCode);
     const suffix = t('waProgressSuffix').trim();
     const text = encodeURIComponent(
       suffix
-        ? `${t('waProgressPrefix')}\n\n${exportCode}\n\n${suffix}`
-        : `${t('waProgressPrefix')}\n\n${exportCode}`
+        ? `${t('waProgressPrefix')}\n\n${exportCode}\n\n${link}\n\n${suffix}`
+        : `${t('waProgressPrefix')}\n\n${exportCode}\n\n${link}`
     );
     if (offline) { setMessage(t('offlineNeedNet')); return; }
     window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
@@ -138,9 +144,10 @@ export default function Settings({
     const isSeason = isSeasonCheatCode(importCode);
     const isUnlock = isDevUnlockCode(importCode);
     const isLock = isDevLockCode(importCode);
-    // Cheat unlock/lock wajib online (penghalang kasual; string tetap di client)
+    const isHalf = isHalfTargetCode(importCode);
+    // Cheat unlock/lock/half wajib online (penghalang kasual; string tetap di client)
     // Cheat musim boleh offline — hanya overlay UI
-    if ((isUnlock || isLock) && offline) {
+    if ((isUnlock || isLock || isHalf) && offline) {
       setMessage(t('msgCheatNeedOnline'));
       return;
     }
@@ -153,18 +160,22 @@ export default function Settings({
           label === 'auto'
             ? t('msgSeasonCheatAuto')
             : t('msgSeasonCheatOk').replace('{season}', label || '');
+      } else if (isHalf) {
+        msg = t('msgHalfTargetOk');
       } else if (isUnlock) {
         msg = t('msgDevUnlockOk');
       } else if (isLock) {
         msg = t('msgDevLockOk');
       }
       setMessage(msg);
-      if (isUnlock || isLock || isSeason) {
+      if (isUnlock || isLock || isSeason || isHalf) {
         setUnlockPopup(msg);
       }
       setImportCode('');
     } else {
-      setMessage(isUnlock || isLock ? t('msgCheatNeedOnline') : t('msgImportFail'));
+      setMessage(
+        isUnlock || isLock || isHalf ? t('msgCheatNeedOnline') : t('msgImportFail')
+      );
     }
   };
 

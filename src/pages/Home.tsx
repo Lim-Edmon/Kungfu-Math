@@ -17,10 +17,16 @@ import {
   getCountryNameEn,
   resolveFocusCityId,
   isSecretPathUnlocked,
+  getEffectiveTargetScore,
 } from '../lib/adventure';
+import type { AdventurePathMode } from '../lib/types';
 import type { DifficultyLevel } from '../lib/levels';
 import { LEVELS, getLevelById } from '../lib/levels';
-import { loadProgress, updateProgress } from '../lib/storage'
+import {
+  loadProgress,
+  updateProgress,
+  getPathHighScores,
+} from '../lib/storage';
 import {
   getOnboardingPhase,
   isAdventureAllowed,
@@ -178,6 +184,10 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
   /** Sub-region terbuka di dalam panel prev/next */
   const [openSubRegion, setOpenSubRegion] = useState<string | null>(null);
   const [adventureDiffId, setAdventureDiffId] = useState<string | null>(null);
+  /** Jalur target Anak | Pendekar (bukan Tempo) */
+  const [pathMode, setPathMode] = useState<AdventurePathMode>(() =>
+    loadProgress().adventurePathMode === 'anak' ? 'anak' : 'pendekar'
+  );
   const [selectedCharacterId, setSelectedCharacterId] =
     useState<CharacterId | null>(null);
   const [level, setLevel] = useState<DifficultyLevel | null>(null);
@@ -984,6 +994,48 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
 
             {playKind === 'petualangan' && (
               <div className="city-pick">
+                {/* Target kota: Anak vs Pendekar — hanya ngaruh angka target, bukan Tempo */}
+                <div className="wizard-field">
+                  <h3 className="subsection-title">{t('pathModeTitle')}</h3>
+                  <p className="path-mode-hint">{t('pathModeHint')}</p>
+                  <div className="mode-buttons mode-buttons-2">
+                    <button
+                      type="button"
+                      className={`mode-btn ${pathMode === 'anak' ? 'active' : ''}`}
+                      onClick={() => {
+                        const prog = loadProgress();
+                        if (!prog.adventurePathAnakAcked) {
+                          const ok = window.confirm(t('pathModeAnakConfirm'));
+                          if (!ok) return;
+                          updateProgress({
+                            adventurePathMode: 'anak',
+                            adventurePathAnakAcked: true,
+                          });
+                        } else {
+                          updateProgress({ adventurePathMode: 'anak' });
+                        }
+                        setPathMode('anak');
+                        setFieldError(null);
+                      }}
+                    >
+                      <span className="mode-name">{t('pathModeAnak')}</span>
+                      <span className="mode-desc">{t('pathModeAnakDesc')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`mode-btn ${pathMode === 'pendekar' ? 'active' : ''}`}
+                      onClick={() => {
+                        setPathMode('pendekar');
+                        updateProgress({ adventurePathMode: 'pendekar' });
+                        setFieldError(null);
+                      }}
+                    >
+                      <span className="mode-name">{t('pathModePendekar')}</span>
+                      <span className="mode-desc">{t('pathModePendekarDesc')}</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div
                   ref={fieldRefs.tempo}
                   className={`wizard-field ${fieldError === 'tempo' ? 'field-error' : ''}`}
@@ -1013,9 +1065,10 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
                 {(() => {
                   const prog = loadProgress();
                   const unlocked = prog.adventureUnlocked || ['jakarta'];
+                  const hsMap = getPathHighScores(prog, pathMode);
                   const wonIds = ADVENTURE_CITIES.filter((c) => {
-                    const hs = prog.adventureHighScores?.[c.id] ?? 0;
-                    return hs >= c.targetScore;
+                    const hs = hsMap[c.id] ?? 0;
+                    return hs >= getEffectiveTargetScore(c, pathMode);
                   }).map((c) => c.id);
                   return (
                     <AdventureMap
