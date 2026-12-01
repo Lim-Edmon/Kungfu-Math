@@ -18,7 +18,9 @@ import {
   getCountryNameEn,
   resolveFocusCityId,
   isSecretPathUnlocked,
+  getEffectiveTargetScore,
 } from '../lib/adventure';
+import { getActivePathMode } from '../lib/storage';
 import type { ScoreRecord, PlayerProgress } from '../lib/types';
 import { DEFAULT_PROGRESS } from '../lib/types';
 import { t, getLang } from '../lib/i18n';
@@ -57,6 +59,11 @@ function formatRecordMeta(
   if (kind === 'adv' && rec.tempoId) {
     const tp = tempoLabel(rec.tempoId);
     if (tp) parts.push(`${t('tempoPrefix')} ${tp}`);
+  }
+  if (kind === 'adv' && rec.pathMode) {
+    parts.push(
+      rec.pathMode === 'anak' ? t('pathModeAnak') : t('pathModePendekar')
+    );
   }
   return parts.join(' · ');
 }
@@ -133,9 +140,11 @@ export default function Dojo({ offline = false }: { offline?: boolean } = {}) {
       progress.adventureHighScores
     )
   );
+  const pathM = getActivePathMode(progress);
   const passedCount = ADVENTURE_CITIES.filter((c) => {
     const hs = progress.adventureHighScores?.[c.id] ?? 0;
-    return hs >= c.targetScore;
+    // Lolos = tembus target jalur aktif (Anak atau Pendekar)
+    return hs >= getEffectiveTargetScore(c, pathM);
   }).length;
   const bestAdventure = ADVENTURE_CITIES.reduce(
     (m, c) => Math.max(m, progress.adventureHighScores?.[c.id] ?? 0),
