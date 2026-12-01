@@ -5829,3 +5829,42 @@ html[data-theme='malam'] .onboard-banner {
   box-sizing: border-box;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
+
+/* —— Rapatkan tombol / box di Home (Target Kota, Tempo, dll.) —— */
+.home-page .mode-buttons {
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.home-page .mode-btn {
+  padding: 8px 10px;
+  min-height: 0;
+  gap: 2px;
+}
+.home-page .mode-btn .mode-name {
+  line-height: 1.2;
+}
+.home-page .mode-btn .mode-desc {
+  margin-top: 1px;
+  line-height: 1.25;
+  font-size: 0.72rem;
+}
+.home-page .subsection-title {
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+.home-page .wizard-field {
+  margin-bottom: 6px;
+}
+.home-page .city-pick {
+  gap: 4px;
+}
+.home-page .adventure-diff-buttons .mode-btn {
+  padding: 7px 8px;
+}
+.home-page .level-list {
+  gap: 8px;
+}
+.home-page .level-btn {
+  padding: 8px 10px;
+  min-height: 0;
+}

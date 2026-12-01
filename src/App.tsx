@@ -1436,17 +1436,27 @@ function App() {
                 )}
                 {playKind === 'petualangan' && city && (
                   <p className="result-high">
-                    {passedCity
-                      ? getLang() === 'en'
-                        ? `Target ${city.targetScore} points in ${formatCityCountry(city)} reached${
-                            nextCity ? '. You can continue to the next city.' : '.'
-                          }`
-                        : `Target ${city.targetScore} poin ${formatCityCountry(city)} tercapai${
-                            nextCity ? ', kamu bisa lanjut ke kota berikut.' : '.'
-                          }`
-                      : getLang() === 'en'
-                        ? `Target ${city.targetScore} · not reached yet. Try again!`
-                        : `Target ${city.targetScore} poin · belum tercapai. Coba lagi ya!`}
+                    {(() => {
+                      const tgt = getEffectiveTargetScore(
+                        city,
+                        getActivePathMode()
+                      );
+                      return passedCity
+                        ? getLang() === 'en'
+                          ? `Target ${tgt} points in ${formatCityCountry(city)} reached${
+                              nextCity
+                                ? '. You can continue to the next city.'
+                                : '.'
+                            }`
+                          : `Target ${tgt} poin ${formatCityCountry(city)} tercapai${
+                              nextCity
+                                ? ', kamu bisa lanjut ke kota berikut.'
+                                : '.'
+                            }`
+                        : getLang() === 'en'
+                          ? `Target ${tgt} · not reached yet. Try again!`
+                          : `Target ${tgt} poin · belum tercapai. Coba lagi ya!`;
+                    })()}
                     {isNewRecord
                       ? getLang() === 'en'
                         ? ' New record!'
