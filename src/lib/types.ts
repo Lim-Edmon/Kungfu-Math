@@ -7,8 +7,8 @@ export type InputMode = 'slice' | 'tap';
 /** Diam / Pantul / Lewat */
 export type ArenaStyle = 'static' | 'agility' | 'pass';
 
-/** Latihan: Grade = skor 60 dtk; Sprint = waktu N soal */
-export type PracticeSessionKind = 'grade' | 'sprint';
+/** Latihan: Grade = skor 60 dtk; Sprint = waktu N soal; Path = jalur hitung berantai */
+export type PracticeSessionKind = 'grade' | 'sprint' | 'path';
 export type SprintLength = 5 | 10 | 20;
 
 export type DisplayMode = 'siang' | 'malam' | 'nyaman';
