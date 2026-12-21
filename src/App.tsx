@@ -21,6 +21,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Home, { type PlayKind } from './pages/Home';
 import Game from './pages/Game';
+import PathGame from './pages/PathGame';
 import Settings from './pages/Settings';
 import Tutorial from './components/Tutorial';
 import Dojo from './pages/Dojo';
@@ -1168,7 +1169,18 @@ function App() {
           />
         )}
 
-        {screen === 'game' && selectedCharacterId && (
+        {screen === 'game' && selectedCharacterId && playKind === 'latihan' && practiceSessionKind === 'path' && (
+          <PathGame
+            key={`path-${selectedLevel}`}
+            mode={selectedMode}
+            characterId={selectedCharacterId}
+            level={selectedLevel}
+            forceOps={forceOps}
+            onExit={handleExitGame}
+            onFinish={handleFinishGame}
+          />
+        )}
+        {screen === 'game' && selectedCharacterId && !(playKind === 'latihan' && practiceSessionKind === 'path') && (
           <Game
             key={`game-${lastCityId}-${playKind}`}
             mode={selectedMode}

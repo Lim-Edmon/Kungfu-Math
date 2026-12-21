@@ -5868,3 +5868,193 @@ html[data-theme='malam'] .onboard-banner {
   padding: 8px 10px;
   min-height: 0;
 }
+
+/* 3 kolom sesi latihan: Skor / Sprint / Jalur */
+.mode-buttons-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 360px) {
+  .mode-buttons-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Latihan Jalur Hitung ===== */
+.path-game {
+  min-height: 100dvh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg, #fff8e1);
+  color: var(--color-text);
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.path-game.path-wrong {
+  animation: pathShake 0.28s ease;
+}
+@keyframes pathShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.path-hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.path-exit {
+  flex-shrink: 0;
+}
+.path-hud-mid {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.path-hud-title {
+  display: block;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--color-primary);
+}
+.path-hud-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+.path-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.path-lives {
+  font-size: 0.75rem;
+  letter-spacing: -1px;
+}
+.path-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-primary);
+}
+.path-progress-bar {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--color-border, #e0d5c0);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.path-progress-fill {
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.25s ease;
+}
+.path-track-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 4px 12px;
+  margin-bottom: 4px;
+}
+.path-track {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: min-content;
+  padding-bottom: 4px;
+}
+.path-node-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.path-edge-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  min-height: 1rem;
+}
+.path-edge-label.active {
+  color: var(--color-primary);
+  font-size: 0.72rem;
+}
+.path-edge-label.done {
+  opacity: 0.55;
+}
+.path-node {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-border, #d4c4a8);
+  background: var(--color-card, #fff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+.path-node.filled {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-card, #fff));
+  color: var(--color-text);
+}
+.path-node.current {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+.path-node.next {
+  border-style: dashed;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.path-prompt {
+  text-align: center;
+  margin: 8px 0 12px;
+}
+.path-prompt-main {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.path-prompt-hint {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.path-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+  padding: 4px 0 8px;
+  max-width: 320px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+.path-choice {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 2px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 1.35rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.path-choice:active {
+  transform: scale(0.97);
+  border-color: var(--color-primary);
+}
+.path-choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
