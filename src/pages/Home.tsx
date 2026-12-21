@@ -877,7 +877,7 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
             {playKind === 'latihan' && (
               <div className="ops-mode-block session-kind-block">
                 <h3 className="subsection-title">{t('sessionTitle')}</h3>
-                <div className="mode-buttons mode-buttons-2">
+                <div className="mode-buttons mode-buttons-3">
                   <button
                     type="button"
                     className={`mode-btn ${sessionKind === 'grade' ? 'active' : ''}`}
@@ -895,6 +895,15 @@ export default function Home({ onStartGame, initialPlayKind, offline = false }: 
                     <span className="mode-icon">⏱️</span>
                     <span className="mode-name">{t('sessionSprint')}</span>
                     <span className="mode-desc">{t('sessionSprintDesc')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-btn ${sessionKind === 'path' ? 'active' : ''}`}
+                    onClick={() => setSessionKind('path')}
+                  >
+                    <span className="mode-icon">🛤️</span>
+                    <span className="mode-name">{t('sessionPath')}</span>
+                    <span className="mode-desc">{t('sessionPathDesc')}</span>
                   </button>
                 </div>
                 {sessionKind === 'sprint' && (
