@@ -5900,53 +5900,74 @@ html[data-theme='malam'] .onboard-banner {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
-.path-hud {
+.path-hud.game-like-hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.path-hud-left {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  min-width: 0;
+  flex: 1;
 }
-.path-exit {
+.path-char-frame {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--color-primary);
+  background: var(--color-card);
   flex-shrink: 0;
 }
-.path-hud-mid {
-  flex: 1;
+.path-char-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.path-hud-meta {
   min-width: 0;
-  text-align: center;
 }
 .path-hud-title {
   display: block;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--color-primary);
 }
-.path-hud-sub {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-.path-hud-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
 .path-lives {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: -1px;
 }
-.path-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--color-primary);
+.path-hud-center {
+  text-align: center;
+  flex-shrink: 0;
+}
+.path-timer {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  line-height: 1.1;
+}
+.path-hud-sub {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+.path-exit {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .path-progress-bar {
   height: 6px;
   border-radius: 4px;
   background: var(--color-border, #e0d5c0);
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .path-progress-fill {
   height: 100%;
@@ -5956,15 +5977,42 @@ html[data-theme='malam'] .onboard-banner {
 .path-track-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 8px 4px 12px;
-  margin-bottom: 4px;
+  padding: 4px 4px 8px;
+  margin-bottom: 2px;
 }
 .path-track {
+  position: relative;
+  min-width: min-content;
+  padding-top: 4px;
+}
+.path-lines {
+  position: absolute;
+  left: 0;
+  top: 22px;
+  pointer-events: none;
+  overflow: visible;
+}
+.path-line {
+  stroke: var(--color-border, #c4b59a);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 6 5;
+}
+.path-line.done {
+  stroke: var(--color-primary);
+  stroke-dasharray: none;
+  opacity: 0.85;
+}
+.path-line.active {
+  stroke: var(--color-primary);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+.path-nodes-row {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
-  gap: 4px;
-  min-width: min-content;
-  padding-bottom: 4px;
 }
 .path-node-col {
   display: flex;
@@ -5972,19 +6020,20 @@ html[data-theme='malam'] .onboard-banner {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 .path-edge-label {
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 700;
   color: var(--color-text-muted);
-  min-height: 1rem;
+  min-height: 0.95rem;
 }
 .path-edge-label.active {
   color: var(--color-primary);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
 }
 .path-edge-label.done {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .path-node {
   width: 44px;
@@ -5998,11 +6047,12 @@ html[data-theme='malam'] .onboard-banner {
   font-weight: 800;
   font-size: 0.95rem;
   box-sizing: border-box;
+  position: relative;
+  z-index: 1;
 }
 .path-node.filled {
   border-color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 12%, var(--color-card, #fff));
-  color: var(--color-text);
 }
 .path-node.current {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
@@ -6014,47 +6064,57 @@ html[data-theme='malam'] .onboard-banner {
 }
 .path-prompt {
   text-align: center;
-  margin: 8px 0 12px;
+  margin: 4px 0 8px;
+  flex-shrink: 0;
 }
 .path-prompt-main {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   font-weight: 900;
   letter-spacing: 0.02em;
 }
 .path-prompt-hint {
   margin: 4px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--color-text-muted);
 }
-.path-choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: auto;
-  padding: 4px 0 8px;
-  max-width: 320px;
-  width: 100%;
-  margin-left: auto;
-  margin-right: auto;
-}
-.path-choice {
-  min-height: 56px;
+/* Arena bola — full lebar, renggang, bukan grid tombol */
+.path-arena {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+  margin-top: 4px;
   border-radius: 16px;
   border: 2px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-card) 80%, var(--color-bg));
+  overflow: hidden;
+  touch-action: none;
+}
+.path-ball.floating-number {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-primary);
   background: var(--color-card);
   color: var(--color-text);
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  touch-action: none;
   user-select: none;
+  touch-action: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 0;
+  margin: 0;
 }
-.path-choice:active {
-  transform: scale(0.97);
-  border-color: var(--color-primary);
-}
-.path-choice:disabled {
-  opacity: 0.5;
+.path-ball.floating-number:disabled {
+  opacity: 0.45;
   cursor: default;
+}
+.path-ball.floating-number:active {
+  filter: brightness(1.05);
 }

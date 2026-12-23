@@ -1171,10 +1171,11 @@ function App() {
 
         {screen === 'game' && selectedCharacterId && playKind === 'latihan' && practiceSessionKind === 'path' && (
           <PathGame
-            key={`path-${selectedLevel}`}
+            key={`path-${selectedLevel}-${selectedArena}`}
             mode={selectedMode}
             characterId={selectedCharacterId}
             level={selectedLevel}
+            arenaStyle={selectedArena}
             forceOps={forceOps}
             onExit={handleExitGame}
             onFinish={handleFinishGame}
